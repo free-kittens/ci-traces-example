@@ -1,0 +1,591 @@
+{
+  "uid": "ci-traces-example-dora",
+  "title": "DORA from CI traces",
+  "description": "Deploy frequency and a rough change failure rate, from the GitHub Actions traces that .github/workflows/ci-traces.yml sends. https://github.com/free-kittens/ci-traces-example",
+  "tags": [
+    "ci",
+    "github-actions",
+    "traces",
+    "dora"
+  ],
+  "editable": true,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "",
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "templating": {
+    "list": [
+      {
+        "name": "tempo",
+        "label": "Traces",
+        "type": "datasource",
+        "query": "tempo",
+        "current": {},
+        "hide": 0
+      },
+      {
+        "name": "repo",
+        "label": "Repository",
+        "type": "query",
+        "datasource": {
+          "type": "tempo",
+          "uid": "${tempo}"
+        },
+        "query": {
+          "label": "resource.service.name",
+          "type": 1,
+          "refId": "TempoDatasourceVariableQueryEditor-VariableQuery"
+        },
+        "definition": "resource.service.name",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".+",
+        "multi": false,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0
+      },
+      {
+        "name": "workflow",
+        "label": "Deploy workflow",
+        "type": "query",
+        "datasource": {
+          "type": "tempo",
+          "uid": "${tempo}"
+        },
+        "query": {
+          "label": "span.cicd.pipeline.name",
+          "type": 1,
+          "refId": "TempoDatasourceVariableQueryEditor-VariableQuery"
+        },
+        "definition": "span.cicd.pipeline.name",
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".+",
+        "multi": false,
+        "sort": 1,
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "hide": 0,
+        "description": "The workflow that deploys. Pick it if the repository traces other workflows too, or they count as deploys."
+      },
+      {
+        "name": "branch",
+        "label": "Branch",
+        "type": "textbox",
+        "query": "main",
+        "current": {
+          "text": "main",
+          "value": "main"
+        },
+        "hide": 0,
+        "description": "The branch that deploys. A regular expression."
+      },
+      {
+        "name": "events",
+        "label": "Triggers",
+        "type": "custom",
+        "query": "push|workflow_dispatch",
+        "current": {
+          "text": "push|workflow_dispatch",
+          "value": "push|workflow_dispatch"
+        },
+        "options": [
+          {
+            "text": "push|workflow_dispatch",
+            "value": "push|workflow_dispatch",
+            "selected": true
+          }
+        ],
+        "hide": 2
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 14,
+      "type": "stat",
+      "title": "Deploy frequency",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "DORA deployment frequency: deploys per day, on average over the selected period. Days before the first trace count as zero.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "24h",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 1,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "mean"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Change failure rate",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "A rough DORA change failure rate: the share of deploys that failed, or that shipped a fix or revert (the commit message starts with fix: or revert:, so it repaired something). Needs Conventional Commits on the deploy branch. Fixes of typos count too, so treat it as an upper bound.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\" && (span.cicd.pipeline.result=~\"failure|timeout|error\" || span.github.head_commit.message=~\"(?s)((fix|revert)[(!:]|Revert ).*\")} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "5m",
+          "limit": 50,
+          "tableType": "traces",
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "5m",
+          "limit": 50,
+          "tableType": "traces",
+          "hide": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "reduce",
+          "expression": "A",
+          "reducer": "sum",
+          "settings": {
+            "mode": "dropNN"
+          },
+          "hide": true
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "reduce",
+          "expression": "B",
+          "reducer": "sum",
+          "settings": {
+            "mode": "dropNN"
+          },
+          "hide": true
+        },
+        {
+          "refId": "E",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "math",
+          "expression": "$C / $D * 100"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 0,
+          "noValue": "0%",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Fix and revert deploys",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Deploys whose commit message starts with fix: or revert:, or is a GitHub revert.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\" && span.github.head_commit.message=~\"(?s)((fix|revert)[(!:]|Revert ).*\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "5m",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 17,
+      "type": "stat",
+      "title": "Failed deploys",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Deploys that failed, timed out or errored. Cancelled runs aren't counted.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\" && span.cicd.pipeline.result=~\"failure|timeout|error\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "5m",
+          "limit": 50,
+          "tableType": "traces"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "noValue": "0",
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "sum"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 18,
+      "type": "timeseries",
+      "title": "Deploys per day",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 9
+      },
+      "description": "All deploys, and the ones that shipped a fix or revert. The counts go through expressions C and D, since Tempo names both series count_over_time and the legend needs to tell them apart.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "24h",
+          "limit": 50,
+          "tableType": "traces",
+          "hide": true
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\" && span.github.head_commit.message=~\"(?s)((fix|revert)[(!:]|Revert ).*\"} | count_over_time() with(exemplars=false)",
+          "metricsQueryType": "range",
+          "step": "24h",
+          "limit": 50,
+          "tableType": "traces",
+          "hide": true
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "math",
+          "expression": "$A"
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "__expr__",
+            "uid": "__expr__"
+          },
+          "type": "math",
+          "expression": "$B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "min": 0,
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 70,
+            "lineWidth": 1,
+            "barAlignment": 0,
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "All deploys"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Fix or revert"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "type": "table",
+      "title": "Deploys that count as changes that failed",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 10
+      },
+      "description": "The deploys behind the change failure rate, so you can check what it counts. Click a trace ID to open the run.",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${tempo}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${tempo}"
+          },
+          "queryType": "traceql",
+          "query": "{resource.service.name=~\"${repo}\" && span.cicd.pipeline.run.id!=nil && span.cicd.pipeline.name=~\"${workflow}\" && span.github.event=~\"${events}\" && span.github.head_branch=~\"${branch}\" && (span.cicd.pipeline.result=~\"failure|timeout|error\" || span.github.head_commit.message=~\"(?s)((fix|revert)[(!:]|Revert ).*\")} | select(span.cicd.pipeline.result, span.github.head_branch, span.github.display_title)",
+          "limit": 50,
+          "tableType": "spans"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}
