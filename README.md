@@ -1,3 +1,24 @@
+```ansi
+
+         [0;35m╲  ╲  [0m[0;34m────════[0m[0;35m░▒▓[0m[0;34m████████████████████████████[0m[0;35m▓▒░[0m[0;34m════────[0m[0;35m  ╱  ╱[0m
+                  [0;34m╲ ╲[0m      [0;35m╲[0m         [1;35m=^.^=[0m         [0;35m╱[0m      [0;34m╱ ╱[0m
+
+               [1;37m██████[0m           [1;37m████[0m           [1;37m██████[0m
+                [1;37m██[0m[0;34m▒▒▒▒[0m[1;37m█████[0m   [1;37m██[0m [0;34m▒[0m[1;37m██[0m[0;34m▒[0m  [1;37m█████[0m  [1;37m██[0m[0;34m▒▒▒▒▒▒[0m [1;37m█████[0m     [1;35m━━━━━━━[0m
+               [1;35m██[0m[0;34m▒▒[0m  [1;35m██[0m[0;34m▒▒[0m[1;35m██[0m[0;34m▒[0m [1;35m██[0m[0;34m▒▒[0m[1;35m██[0m[0;34m▒▒[0m[1;35m██[0m [0;34m▒▒▒▒▒[0m[1;35m█████[0m   [1;35m██[0m [0;34m▒▒▒▒▒[0m    [0;35m━━━    [0m
+              [1;35m██[0m[0;34m▒▒[0m  [1;35m██[0m[0;34m▒▒[0m[1;35m██[0m[0;34m▒▒[0m[1;35m██████[0m[0;34m▒▒[0m[1;35m██[0m[0;34m▒▒[0m    [1;35m██[0m[0;34m▒▒▒▒▒[0m  [1;35m████[0m        [0;34m ━━    [0m
+             [0;35m██[0m[0;34m▒▒[0m  [0;35m█████[0m [0;34m▒▒[0m[0;35m██[0m[0;34m▒▒[0m[0;35m██[0m[0;34m▒▒[0m[0;35m██[0m[0;34m▒▒[0m    [0;35m██[0m[0;34m▒▒[0m       [0;34m▒[0m[0;35m██[0m[0;34m▒[0m       [0;34m  ━    [0m
+            [0;35m██[0m[0;34m▒▒[0m  [0;35m██[0m[0;34m▒[0m[0;35m██[0m[0;34m▒▒[0m [0;35m██[0m[0;34m▒▒[0m[0;35m██[0m[0;34m▒▒[0m[0;35m██[0m[0;34m▒▒[0m    [0;35m██████[0m      [0;35m██[0m[0;34m▒▒[0m       [0;35m   ━━━━[0m
+            [1;35m▌[0m[0;34m▒▒[0m  [0;35m██[0m[0;34m▒▒[0m[0;35m██[0m[0;34m▒[0m   [0;34m▒▒[0m  [1;35m▌[0m[0;34m▒[0m [0;35m█████[0m    [0;34m▒▒▒▒▒▒[0m[0;35m█████[0m [0;34m▒▒[0m        [0;34m   ━━  [0m
+            [1;35m▘[0m     [0;34m▒▒[0m  [0;34m▒▒[0m       [1;35m▌[0m   [0;34m▒▒▒▒▒[0m          [0;34m▒▒▒[0m[1;35m▌[0m[0;34m▒[0m          [0;34m     ━━[0m
+                               [1;35m▘[0m                     [1;35m▘[0m
+
+                  [0;34m╱ ╱[0m      [0;35m╱[0m         [1;35m=^.^=[0m         [0;35m╲[0m      [0;34m╲ ╲[0m
+[0;34m──══[0m[0;35m▓▒░[0m   [1;37mgithub actions → tempo[0m   [1;35m┼[0m   [1;37mfree-kittens/ci-traces-example[0m   [0;35m░▒▓[0m[0;34m══──[0m
+```
+
+[![build](https://img.shields.io/github/actions/workflow/status/free-kittens/ci-traces-example/build.yml?branch=main&style=flat-square&label=build)](https://github.com/free-kittens/ci-traces-example/actions/workflows/build.yml) [![traces](https://img.shields.io/github/actions/workflow/status/free-kittens/ci-traces-example/ci-traces.yml?branch=main&style=flat-square&label=traces)](https://github.com/free-kittens/ci-traces-example/actions/workflows/ci-traces.yml) [![opentelemetry](https://img.shields.io/badge/opentelemetry-OTLP-4493f8?style=flat-square&logo=opentelemetry&logoColor=white)](https://opentelemetry.io) [![grafana tempo](https://img.shields.io/badge/grafana-tempo-ab7df8?style=flat-square&logo=grafana&logoColor=white)](https://grafana.com/oss/tempo/) [![license](https://img.shields.io/github/license/free-kittens/ci-traces-example?style=flat-square&color=4493f8)](LICENSE)
+
 # CI traces example
 
 Send every GitHub Actions run to Grafana Cloud as an OpenTelemetry trace, and
