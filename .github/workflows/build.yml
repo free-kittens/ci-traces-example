@@ -1,0 +1,38 @@
+name: Build
+
+# A stand-in for a real build and deploy, so there is something to trace.
+# Replace it with your own workflow, and put its name in ci-traces.yml.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the dashboard is valid JSON
+        run: jq empty dashboards/*.json
+      - name: Run the tests
+        run: sleep $((RANDOM % 20 + 5)) # stands in for a test suite
+
+  deploy:
+    name: Deploy
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Build the site
+        run: sleep $((RANDOM % 30 + 10)) # stands in for a build
+      - name: Upload it
+        run: sleep $((RANDOM % 10 + 2)) # stands in for a deploy

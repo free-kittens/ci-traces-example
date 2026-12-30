@@ -1,0 +1,57 @@
+name: Export CI traces
+
+# After each run of the workflows listed below, send the run to Grafana Cloud
+# as an OpenTelemetry trace: the run is the root span, with a child span for
+# each job and each step, their timings and results. Logs, step output and
+# secrets are not sent. Commit metadata is: the commit message and the
+# author's name and email address.
+#
+# Needs a Grafana Cloud token with the traces:write scope, and the OTLP
+# endpoint and instance ID (see the README). Without them it says so and
+# sends nothing.
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] no code is checked out or run; only the run's metadata is read
+    workflows:
+      - Build # the "name:" of each workflow to trace
+    types:
+      - completed
+
+permissions: {}
+
+jobs:
+  export:
+    name: Export trace
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read # to read the run's jobs and steps
+      contents: read # only needed in a private repository
+    steps:
+      - name: Prepare the Grafana settings
+        id: otlp
+        env:
+          TOKEN: ${{ secrets.GRAFANA_CLOUD_TOKEN }}
+          OTLP_URL: ${{ vars.GRAFANA_CLOUD_OTLP_URL }}
+          OTLP_USER: ${{ vars.GRAFANA_CLOUD_OTLP_USER }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$OTLP_URL" ] || [ -z "$OTLP_USER" ]; then
+            echo "::notice::The Grafana Cloud token or OTLP settings are not set; no trace sent."
+            exit 0
+          fi
+          auth=$(printf '%s:%s' "$OTLP_USER" "$TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          {
+            echo "endpoint=${OTLP_URL%/}/v1/traces"
+            echo "headers=Authorization=Basic $auth"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Export the run as a trace
+        if: steps.otlp.outputs.endpoint != ''
+        uses: dash0hq/otel-cicd-action@4826b79d63662fa91657272e7711420cb6aea543 # v4.2.0
+        with:
+          otlpEndpoint: ${{ steps.otlp.outputs.endpoint }}
+          otlpHeaders: ${{ steps.otlp.outputs.headers }}
+          githubToken: ${{ github.token }}
+          runId: ${{ github.event.workflow_run.id }}
+          otelServiceName: ${{ github.event.repository.name }}
